@@ -17,3 +17,5 @@ Unterschiede zum Original:
 3. `gh workflow run generate.yml --repo deekayz-cloud/tmdb-box`
 
 Läuft alle 6 Stunden (um :30, versetzt zum Original).
+
+Manuell starten: `gh workflow run generate.yml --repo deekayz-cloud/tmdb-box`
