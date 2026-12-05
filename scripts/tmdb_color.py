@@ -303,6 +303,26 @@ LOGO_TARGET_AREA = 340_000
 LOGO_GAP = 25             # logo -> metadata line
 INFO_TO_OVERVIEW = 80     # metadata line -> overview
 DEFAULT_INFO_Y = 530 + TEXT_SHIFT  # used when no logo is available (text title)
+# tmdb-box: shorter description and a dark scrim behind the text block
+OVERVIEW_LINES = int(os.getenv("OVERVIEW_LINES", "5"))
+TEXT_SCRIM = int(os.getenv("TEXT_SCRIM", "170"))         # 0-255, darkness at the left edge
+TEXT_SCRIM_WIDTH = int(os.getenv("TEXT_SCRIM_WIDTH", "2600"))  # px on the 3840 canvas
+
+
+def darken_left(img):
+    """Black left-to-right fade over the text side, so the text stays readable on bright artwork."""
+    if TEXT_SCRIM <= 0:
+        return img
+    img = img.convert("RGBA")
+    w, h = img.size
+    sw = min(TEXT_SCRIM_WIDTH, w)
+    ramp = [round(TEXT_SCRIM * (1 - x / sw) ** 1.6) for x in range(sw)]
+    row = Image.new("L", (sw, 1))
+    row.putdata(ramp)
+    alpha = row.resize((sw, h))
+    shade = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    shade.paste(Image.merge("RGBA", (*[Image.new("L", (sw, h), 0)] * 3, alpha)), (0, 0))
+    return Image.alpha_composite(img, shade)
 
 
 def fit_logo(image):
@@ -471,6 +491,7 @@ def process_image(image_url, title, is_movie, genre, year, rating, duration=None
 
         # Generate blurred/vignette background instead of static overlay
         bckg = generate_background_fast(input_img, target_width=3000)
+        bckg = darken_left(bckg)
 
 
         draw = ImageDraw.Draw(bckg)
@@ -499,7 +520,7 @@ def process_image(image_url, title, is_movie, genre, year, rating, duration=None
         overview_position = (210, info_y + INFO_TO_OVERVIEW)
 
         # Wrap overview
-        wrapped_overview = "\n".join(textwrap.wrap(overview, width=65, max_lines=8, placeholder=" ..."))
+        wrapped_overview = "\n".join(textwrap.wrap(overview, width=65, max_lines=OVERVIEW_LINES, placeholder=" ..."))
         # Actual rendered height of the wrapped summary (must measure, not estimate:
         # a single-glyph bbox ignores line spacing and undercounts multi-line height)
         overview_bbox = draw.multiline_textbbox(overview_position, wrapped_overview, font=font_overview)
